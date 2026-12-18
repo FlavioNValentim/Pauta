@@ -1,0 +1,146 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>Pauta – quadro de tarefas</title>
+  <meta name="description" content="Quadro de tarefas em três colunas com arrastar e soltar, busca, filtro por prioridade e tema claro/escuro. Feito com HTML, CSS e JavaScript puro." />
+
+  <!-- Aplica o tema salvo antes de pintar a página, evitando "piscar" -->
+  <script>
+    (function () {
+      try {
+        var saved = localStorage.getItem('pauta:theme');
+        var prefersDark = window.matchMedia('(prefers-color-scheme: dark)').matches;
+        document.documentElement.dataset.theme = saved || (prefersDark ? 'dark' : 'light');
+      } catch (e) {
+        document.documentElement.dataset.theme = 'light';
+      }
+    })();
+  </script>
+
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:wght@600;800&family=Instrument+Sans:wght@400;500;600&display=swap" rel="stylesheet" />
+  <link rel="stylesheet" href="css/style.css" />
+  <script src="js/app.js" defer></script>
+</head>
+<body>
+  <div class="app">
+    <header class="header">
+      <div class="brand">
+        <h1 class="wordmark">Pauta</h1>
+        <p class="tagline">O que falta fazer, o que está em andamento e o que já terminou, num só lugar.</p>
+      </div>
+      <button type="button" class="btn btn-ghost" id="theme-toggle">Tema escuro</button>
+    </header>
+
+    <section class="overview" aria-label="Resumo do progresso">
+      <div class="meter" id="meter" role="img" aria-label="Nenhuma tarefa ainda">
+        <span class="meter-seg seg-todo"></span>
+        <span class="meter-seg seg-doing"></span>
+        <span class="meter-seg seg-done"></span>
+      </div>
+      <p class="overview-text" id="overview-text"></p>
+    </section>
+
+    <form class="task-form" id="task-form" autocomplete="off">
+      <div class="field field-title">
+        <label for="title">Nova tarefa</label>
+        <input id="title" name="title" type="text" maxlength="120" required placeholder="Ex.: Olhar Feijão no Fogo" />
+      </div>
+      <div class="field">
+        <label for="priority">Prioridade</label>
+        <select id="priority" name="priority">
+          <option value="high">Alta</option>
+          <option value="medium" selected>Média</option>
+          <option value="low">Baixa</option>
+        </select>
+      </div>
+      <div class="field">
+        <label for="due">Prazo</label>
+        <input id="due" name="due" type="date" />
+      </div>
+      <button type="submit" class="btn btn-primary">Adicionar tarefa</button>
+    </form>
+
+    <div class="toolbar" role="search">
+      <div class="field field-search">
+        <label for="search">Buscar</label>
+        <input id="search" type="search" placeholder="Digite parte do título" />
+      </div>
+      <div class="field">
+        <label for="filter-priority">Mostrar prioridade</label>
+        <select id="filter-priority">
+          <option value="all">Todas</option>
+          <option value="high">Alta</option>
+          <option value="medium">Média</option>
+          <option value="low">Baixa</option>
+        </select>
+      </div>
+    </div>
+
+    <main class="board" id="board">
+      <section class="column" data-status="todo" aria-labelledby="col-todo">
+        <header class="column-head">
+          <h2 id="col-todo">A fazer</h2>
+          <span class="count" data-count="todo">0</span>
+        </header>
+        <ul class="task-list" data-list="todo"></ul>
+        <p class="empty" data-empty="todo"></p>
+      </section>
+
+      <section class="column" data-status="doing" aria-labelledby="col-doing">
+        <header class="column-head">
+          <h2 id="col-doing">Em andamento</h2>
+          <span class="count" data-count="doing">0</span>
+        </header>
+        <ul class="task-list" data-list="doing"></ul>
+        <p class="empty" data-empty="doing"></p>
+      </section>
+
+      <section class="column" data-status="done" aria-labelledby="col-done">
+        <header class="column-head">
+          <h2 id="col-done">Concluído</h2>
+          <span class="count" data-count="done">0</span>
+          <button type="button" class="link-btn" id="clear-done">Limpar concluídas</button>
+        </header>
+        <ul class="task-list" data-list="done"></ul>
+        <p class="empty" data-empty="done"></p>
+      </section>
+    </main>
+
+    <footer class="footer">
+      Projeto de estudo em HTML, CSS e JavaScript puro.
+    </footer>
+  </div>
+
+  <template id="task-template">
+    <li class="task" draggable="true">
+      <div class="task-main">
+        <p class="task-title"></p>
+        <input class="task-edit" type="text" maxlength="120" aria-label="Editar título da tarefa" hidden />
+      </div>
+      <div class="task-meta">
+        <span class="tag"></span>
+        <span class="due"></span>
+      </div>
+      <div class="task-actions">
+        <div class="move">
+          <button type="button" class="icon-btn" data-action="prev" aria-label="Mover para a coluna anterior" title="Mover para a coluna anterior">←</button>
+          <button type="button" class="icon-btn" data-action="next" aria-label="Mover para a próxima coluna" title="Mover para a próxima coluna">→</button>
+        </div>
+        <div class="manage">
+          <button type="button" class="link-btn" data-action="edit">Editar</button>
+          <button type="button" class="link-btn danger" data-action="delete">Excluir</button>
+        </div>
+      </div>
+    </li>
+  </template>
+
+  <div class="toast" id="toast" role="status" aria-live="polite" hidden>
+    <span id="toast-msg"></span>
+    <button type="button" class="link-btn" id="toast-undo">Desfazer</button>
+  </div>
+</body>
+</html>
